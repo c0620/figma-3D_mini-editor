@@ -6,8 +6,8 @@
   "scripts": {
     "dev": "npm run start",
     "build": "tsc -b && vite build --emptyOutDir=false && npm run build:main",
-    "build:main": "esbuild plugin-src/code.ts --bundle --outfile=dist/code.js",
-    "build:main:watch": "esbuild plugin-src/code.ts --bundle --outfile=dist/code.js --watch",
+    "build:main": "esbuild plugin-src/code.ts --bundle --outfile=dist/code.js --alias:@shared=./shared-src",
+    "build:main:watch": "esbuild plugin-src/code.ts --bundle --outfile=dist/code.js --watch --alias:@shared=./shared-src",
     "lint": "eslint \"src/**/*.{js,jsx,ts,tsx}\" --max-warnings=0",
     "lint:debug": "eslint --ext .jsx,.js,.ts,.tsx ./src --debug --max-warnings=0",
     "lint:fix": "npx eslint \"src/**/*.{js,jsx,ts,tsx}\" --fix --max-warnings=0",
@@ -21,6 +21,9 @@
     "test:browser": "vitest --config=vitest.browser.config.ts"
   },
   "dependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
     "@react-three/drei": "^10.7.7",
     "@react-three/fiber": "^9.8.2",
     "clsx": "^2.1.1",
@@ -72,5 +75,11 @@
       "npm run lint:fix",
       "prettier --write \"src/**/*.{js,jsx,ts,tsx}\" --config ./.prettierrc"
     ]
-  }
+  },
+  "browserslist": [
+    "Chrome >= 120",
+    "Firefox >= 128",
+    "Safari >= 17.4",
+    "Edge >= 121"
+  ]
 }
