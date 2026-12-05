@@ -1,4 +1,4 @@
-import { Warning } from "./warnings";
+import { Warning } from "../../outcomes/warnings";
 import { randomUUID } from "@/lib/randomId";
 import type { NotificationService } from "./notificationService";
 import type {
@@ -9,8 +9,8 @@ import type {
   PendingQuestionByCode,
   StackedNotification,
 } from "./types";
-import { Success } from "./success";
-import { CancelError, AppError, QuestionCode } from "./errors";
+import { Success } from "../../outcomes/success";
+import { CancelError, AppError, QuestionCode } from "../../outcomes/errors";
 import { useSessionStore } from "@/store/sessionStore";
 import type { DecisionRequiredError } from "./decisions";
 

@@ -4,23 +4,26 @@ import { RenderService } from "../render/renderService";
 import { AssetCatalogService } from "../library/assetCatalogService";
 import { DeviceImportExportService } from "./deviceImportExportService";
 import type { ObjectID } from "@/types/scene";
-import type { AddLightsWarning, Warning } from "@/services/alert/warnings";
+
 import { OperationContext } from "@/services/alert/operationContext";
-import { AppError, CancelError, ErrorCode } from "@/services/alert/errors";
+import { AppError, CancelError, ErrorCode } from "@/outcomes/errors";
 import {
   ExportTypes,
   ImportTypes,
-  type DeviceExportFormat,
   type DeviceExportResults,
-  type ExportOptions,
   type ExportSceneRequests,
   type ExportSceneResults,
-  type FigmaExportResults,
+  type FigmaOptions,
   type ImportSceneRequest,
 } from "@/types/io";
 import type { TextureService } from "./textureService";
 import JSZip from "jszip";
 import type { FigmaImportExportService } from "./figmaImportExportService";
+import {
+  type LinkedRenderNode,
+  type PlainRenderNode,
+  type PluginRenderNode,
+} from "@shared/types";
 
 export class SceneTransferFacade {
   deviceIO: DeviceImportExportService;
@@ -50,6 +53,53 @@ export class SceneTransferFacade {
     this.notifications = notifications;
     this.assetCatalog = assetCatalog;
   }
+  private cacheOperation<T>(operation: () => T): () => Promise<T> {
+    let cache: undefined | T = undefined;
+
+    return async () => {
+      if (cache === undefined) {
+        cache = await operation();
+      }
+      return cache;
+    };
+  }
+
+  private async renderUpdater(
+    options: FigmaOptions,
+    updatePlain: (node: PlainRenderNode) => Promise<void>,
+    overwritePlain: (node: PlainRenderNode) => Promise<void>,
+    updateLinked: (node: LinkedRenderNode) => Promise<void>,
+    overwriteLinked: (node: LinkedRenderNode) => Promise<void>
+  ): Promise<(node: PluginRenderNode) => Promise<void>> {
+    const processPlain = options.overwriteRenders
+      ? overwritePlain
+      : updatePlain;
+    const processLinked = options.overwriteRenders
+      ? overwriteLinked
+      : updateLinked;
+
+    return async (node) => {
+      this.figmaIO.isLinkedRenderNode(node)
+        ? await processLinked(node)
+        : await processPlain(node);
+    };
+  }
+
+  readonly getFigmaImportCandidates = async (): Promise<
+    LinkedRenderNode[] | undefined
+  > => {
+    try {
+      const candidates = await this.figmaIO.getLinkedForImport();
+      return candidates;
+    } catch (e) {
+      if (e instanceof AppError) this.notifications.push(e, "");
+      else console.error(e);
+    }
+  };
+
+  readonly getPreviousRenderNodes = (): PluginRenderNode[] => {
+    return Array.from(this.figmaIO.previousRenders.values());
+  };
 
   readonly exportScene = async <R extends ExportSceneRequests[ExportTypes]>(
     request: R
@@ -57,39 +107,51 @@ export class SceneTransferFacade {
     const context = new OperationContext(request.to, this.notifications);
     this.abortPreviousTask(context);
 
-    const options = request.format;
+    const renderO = request.format.renderOptions;
+    const fileO = request.format.fileOptions;
+    const figmaO = request.format.figmaOptions;
+
+    const getCurrentPNG = this.cacheOperation(() =>
+      this.renderService.exportRender(renderO)
+    );
+    const getCurrentSceneFile = this.cacheOperation(() =>
+      this.deviceIO.exportToDevice(fileO.onlyVisible)
+    );
+    const getCurrentSceneArray = this.cacheOperation(() =>
+      this.figmaIO.getSceneArray()
+    );
+    const getTextures = this.cacheOperation(() =>
+      this.textureService.collectTextures()
+    );
+
+    const renderSize: [number, number] = [renderO.width, renderO.height];
 
     try {
       if (request.to == ExportTypes.device) {
         const output: DeviceExportResults = {
           png: undefined,
-          gltf: undefined,
+          glb: undefined,
           zip: undefined,
         };
 
-        if (options.renderOptions.render) {
-          output.png = await this.renderService.exportRender(
-            options.renderOptions
-          );
+        if (renderO.render) {
+          output.png = await getCurrentPNG();
         }
-        if (options.fileOptions.file) {
-          output.gltf = await this.deviceIO.exportToDevice(
-            options.fileOptions.onlyVisible
-          );
+        if (fileO.file) {
+          output.glb = await getCurrentSceneFile();
         }
-        if (options.fileOptions.appendTextures) {
-          const textureURLs = this.textureService.exportTexturesToFile();
-          if (textureURLs) {
+        if (fileO.appendTextures) {
+          const textures = await getTextures();
+          if (textures) {
             const zip = new JSZip();
-            textureURLs.forEach((texture) => {
-              const index = texture.url.indexOf("base64,") + "base64.".length;
-              const content = texture.url.substring(index);
-              zip.file(`${texture.name}.png`, content, { base64: true });
+            textures.forEach((texture) => {
+              const content = texture.bytes;
+              zip.file(`${texture.name}.png`, content, { binary: true });
             });
             output.zip = await zip.generateAsync({ type: "blob" });
           }
         }
-        if (!output.gltf && !output.png && !output.zip) {
+        if (!output.glb && !output.png && !output.zip) {
           throw new AppError(
             ErrorCode.UnsupportedExportFormat,
             `Unsupported export format`
@@ -98,25 +160,94 @@ export class SceneTransferFacade {
         if (context.isAborted()) throw new CancelError("Context was aborted");
         return output as unknown as ExportSceneResults[R["to"]];
       }
+
       if (request.to == ExportTypes.figma) {
-        if (options.renderOptions.render) {
-          const png = await this.renderService.exportRender(
-            options.renderOptions
+        if (renderO.render) {
+          if (figmaO.linkedRender) {
+            const textures = await getTextures();
+
+            await this.figmaIO.exportLinkedRender({
+              blobPNG: await getCurrentPNG(),
+              sizePNG: [renderO.width, renderO.height],
+              arrayScene: await getCurrentSceneArray(),
+              textures,
+            });
+          } else {
+            await this.figmaIO.exportPlainRender(
+              await getCurrentPNG(),
+              renderSize
+            );
+          }
+        }
+
+        const frames = figmaO.framesToUpdate;
+
+        const updatePlain = async (node: PluginRenderNode) => {
+          const frameCamera = this.figmaIO.getCameraFromFigmaData(node);
+          const framePng = await this.renderService.exportRender(
+            renderO,
+            frameCamera
           );
-          await this.figmaIO.exportPlainRender(png, [
-            options.renderOptions.width,
-            options.renderOptions.height,
-          ]);
+          await this.figmaIO.exportPlainRender(framePng, renderSize, node);
+        };
+
+        const overwritePlain = async (node: PluginRenderNode) => {
+          await this.figmaIO.exportPlainRender(
+            await getCurrentPNG(),
+            renderSize,
+            node
+          );
+        };
+
+        const updateLinked = async (node: LinkedRenderNode) => {
+          const frameCamera = this.figmaIO.getCameraFromFigmaData(node);
+          const framePng = await this.renderService.exportRender(
+            renderO,
+            frameCamera
+          );
+
+          const textures = await getTextures();
+
+          await this.figmaIO.exportLinkedRender({
+            blobPNG: framePng,
+            sizePNG: renderSize,
+            arrayScene: await getCurrentSceneArray(),
+            camera: frameCamera,
+            textures,
+            frameID: node.nodeID,
+            sectionID: node.nodeData.textureSectionID,
+            replaceAllTextures: true,
+          });
+        };
+
+        const overwriteLinked = async (node: LinkedRenderNode) => {
+          const textures = await getTextures();
+
+          await this.figmaIO.exportLinkedRender({
+            blobPNG: await getCurrentPNG(),
+            sizePNG: [renderO.width, renderO.height],
+            arrayScene: await getCurrentSceneArray(),
+            textures,
+            frameID: node.nodeID,
+            sectionID: node.nodeData.textureSectionID,
+            replaceAllTextures: true,
+          });
+        };
+
+        const frameUpdater = await this.renderUpdater(
+          figmaO,
+          updatePlain,
+          overwritePlain,
+          updateLinked,
+          overwriteLinked
+        );
+
+        if (frames && frames.length !== 0) {
+          for (const frame of frames) {
+            await frameUpdater(frame);
+          }
         }
-        if (options.figmaOptions.linkedRender) {
-          throw new Error("not implemented"); //toDo
-        }
-        if (
-          options.figmaOptions.updateFrames &&
-          options.figmaOptions.framesToUpdate.length !== 0
-        ) {
-          throw new Error("not implemented"); //toDo
-        }
+
         if (context.isAborted()) throw new CancelError("Context was aborted");
         return { success: true } as unknown as ExportSceneResults[R["to"]];
       }
@@ -135,6 +266,39 @@ export class SceneTransferFacade {
     this.lastImportTask = context;
   }
 
+  readonly fastImportFigma = async () => {
+    const context = new OperationContext(
+      ImportTypes.fastImport,
+      this.notifications
+    );
+    this.abortPreviousTask(context);
+
+    try {
+      const fastImportNode = await this.figmaIO.checkForFastLoad();
+      if (!fastImportNode) {
+        this.figmaIO.endFastLoad();
+        return;
+      }
+
+      if (context.isAborted()) throw new CancelError("Context was aborted");
+
+      const result = await this.importScene({
+        source: ImportTypes.figma,
+        frame: fastImportNode,
+        intent: "LoadScene",
+      });
+
+      this.figmaIO.endFastLoad();
+
+      return result;
+    } catch (error) {
+      this.figmaIO.endFastLoad();
+
+      if (error instanceof AppError) this.notifications.push(error, context.id);
+      else console.error(error);
+    }
+  };
+
   readonly importScene = async (
     request: ImportSceneRequest
   ): Promise<ObjectID | undefined> => {
@@ -142,6 +306,8 @@ export class SceneTransferFacade {
     this.abortPreviousTask(context);
 
     try {
+      let importResult;
+
       switch (request.source) {
         case ImportTypes.device: {
           const data =
@@ -154,7 +320,8 @@ export class SceneTransferFacade {
               ? await this.deviceIO.importFromDevice(
                   request.type,
                   data,
-                  context
+                  context,
+                  request.input.name
                 )
               : await this.deviceIO.addFromDevice(request.type, data, context);
 
@@ -162,14 +329,20 @@ export class SceneTransferFacade {
             context.pushLogs();
           }
 
-          return context.isAborted() ? undefined : result?.id;
+          importResult = context.isAborted() ? undefined : result?.id;
+          break;
         }
         case ImportTypes.figma: {
-          void request.frameId;
-          void request.intent;
-          throw new Error(
-            "SceneTransferFacade.importScene: Figma is not implemented"
+          const result = await this.figmaIO.importFromLinkedRender(
+            request.frame,
+            context
           );
+
+          if (!context.isAborted()) {
+            context.pushLogs();
+          }
+
+          importResult = context.isAborted() ? undefined : result?.id;
           break;
         }
         case ImportTypes.library: {
@@ -179,6 +352,10 @@ export class SceneTransferFacade {
           );
         }
       }
+
+      await this.figmaIO.getInitialPreviousRenders();
+
+      return importResult;
     } catch (error) {
       if (error instanceof AppError) {
         this.notifications.push(error, context.id);

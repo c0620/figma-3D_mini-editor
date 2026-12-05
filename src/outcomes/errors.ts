@@ -6,6 +6,7 @@ export enum ErrorCode {
   UnsupportedExportFormat = "unsupported-export-format",
   UnsupportedImportFormat = "unsupported-import-format",
   UnknownFigmaExportError = "unknown-figma-export-error",
+  ExcessLinkedRenderSize = "excess-linked-render-size",
 }
 
 export enum QuestionCode {
@@ -16,7 +17,7 @@ export enum QuestionCode {
 export class AppError extends Error {
   readonly code: ErrorCode;
   readonly type = "error";
-  constructor(code: ErrorCode, message: string) {
+  constructor(code: ErrorCode, message?: string) {
     super(message);
     this.name = new.target.name;
     this.code = code;

@@ -65,6 +65,7 @@ export default defineConfig({
       "@molecules": path.resolve(__dirname, "./src/ui/components/molecules"),
       "@organisms": path.resolve(__dirname, "./src/ui/components/organisms"),
       "@styles": path.resolve(__dirname, "./src/styles"),
+      "@shared": path.resolve(__dirname, "./shared-src"),
       "@": path.resolve(__dirname, "./src"),
     },
   },

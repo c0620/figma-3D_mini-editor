@@ -4,7 +4,7 @@ import type { Scene } from "@/types/scene";
 import { OperationContext } from "@/services/alert/operationContext";
 import { threeAssetRegistry } from "@/store/threeAssetRegistry";
 import type { DeviceExportFormat, DeviceImportFormat } from "@/types/io";
-import { AppError, ErrorCode } from "@/services/alert/errors";
+import { AppError, ErrorCode } from "@/outcomes/errors";
 
 export class DeviceImportExportService {
   encoder: SceneEncoder;
@@ -16,14 +16,19 @@ export class DeviceImportExportService {
   }
 
   async exportToDevice(onlyVisible?: boolean): Promise<Blob> {
-    let raw;
     let result: string | ArrayBuffer | undefined = undefined;
 
-    raw = await this.encoder.exportGLTF(onlyVisible);
+    let raw = await this.encoder.exportGLB(onlyVisible);
 
-    if (typeof raw === "object" && !Array.isArray(raw) && raw !== null) {
+    if (
+      !(raw instanceof ArrayBuffer) &&
+      !(raw instanceof Uint8Array) &&
+      typeof raw === "object" &&
+      !Array.isArray(raw) &&
+      raw !== null
+    ) {
       result = JSON.stringify(raw);
-    }
+    } else result = raw as ArrayBuffer;
     if (!result)
       throw new AppError(ErrorCode.UnknownError, "Failed to export scene");
     return new Blob([result], {
@@ -34,9 +39,15 @@ export class DeviceImportExportService {
   async importFromDevice(
     type: DeviceImportFormat,
     input: ArrayBuffer | string,
-    context: OperationContext
+    context: OperationContext,
+    name: string
   ): Promise<Scene | undefined> {
-    const result = await this.encoder.import(type, input, "LoadScene", context);
+    const result = await this.encoder.importFile(
+      type,
+      input,
+      "LoadScene",
+      context
+    );
     if (context.isAborted()) {
       result.registry.clear();
       return undefined;
@@ -46,6 +57,8 @@ export class DeviceImportExportService {
       result.registry.assets,
       result.registry.materials
     );
+
+    this.scene.setProjectName(name);
     this.scene.load(result.scene);
 
     return result.scene;
@@ -56,7 +69,12 @@ export class DeviceImportExportService {
     input: ArrayBuffer | string,
     context: OperationContext
   ): Promise<Scene | undefined> {
-    const result = await this.encoder.import(type, input, "AddScene", context);
+    const result = await this.encoder.importFile(
+      type,
+      input,
+      "AddScene",
+      context
+    );
     if (context.isAborted()) {
       result.registry.clear();
       return undefined;

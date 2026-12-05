@@ -14,6 +14,7 @@
       "@molecules/*": ["./src/ui/components/molecules/*"],
       "@organisms/*": ["./src/ui/components/organisms/*"],
       "@styles/*": ["./src/styles/*"],
+      "@shared/*": ["./shared-src/*"],
       "@/*": ["./src/*"]
     },
     "typeRoots": [
@@ -21,7 +22,7 @@
       "./node_modules/@figma",
       "./node_modules"
     ],
-    "types": ["plugin-typings", "vitest-browser-react"],
+    "types": ["plugin-typings"],
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
@@ -36,5 +37,5 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src", "plugin-src", "config", "tests"]
+  "include": ["src", "plugin-src", "config", "shared-src"]
 }

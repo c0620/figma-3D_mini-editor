@@ -1,8 +1,8 @@
 import type { ExportTypes, ImportTypes } from "@/types/io";
 import type { DecisionRequiredError } from "./decisions";
-import type { AppError, ErrorCode, QuestionCode } from "./errors";
-import type { SuccessCode } from "./success";
-import type { WarningCode } from "./warnings";
+import type { AppError, ErrorCode, QuestionCode } from "../../outcomes/errors";
+import type { SuccessCode } from "../../outcomes/success";
+import type { WarningCode } from "../../outcomes/warnings";
 
 export type OperationType = ImportTypes | ExportTypes;
 

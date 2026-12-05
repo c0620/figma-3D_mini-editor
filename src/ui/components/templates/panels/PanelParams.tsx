@@ -12,7 +12,7 @@ import type {
   SceneLight,
   SceneMesh,
 } from "@/types/scene.ts";
-import { CameraType, LightType, TextureSlot } from "@/types/scene.ts";
+import { CameraType, LightType } from "@/types/scene.ts";
 import { threeAssetRegistry } from "@/store/threeAssetRegistry.ts";
 import { MaterialPreview } from "@atoms/scene/MaterialPreview.tsx";
 import { useState } from "react";
@@ -35,6 +35,7 @@ import { useHandlers } from "@/app/ApplicationKernelContext.tsx";
 import { LightParamsInputs } from "@organisms/params/LightParamsInputs.tsx";
 import { RadioLightPresets } from "@molecules/inputs/radio/RadioLightPresets.tsx";
 import { useSessionStore } from "@/store/sessionStore.ts";
+import { TextureSlot } from "@shared/types.ts";
 
 function getChildrenData(
   scene: Scene,

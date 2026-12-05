@@ -1,4 +1,4 @@
-import { AppError, ErrorCode } from "@/services/alert/errors";
+import { AppError, ErrorCode } from "@/outcomes/errors";
 import type {
   SceneCamera,
   EnvironmentState,
@@ -227,6 +227,9 @@ export class SceneStorage {
   }
 
   // --- Session: запись ---
+  setFastOpen(isOpen: boolean) {
+    return useSessionStore.getState().setFastOpen(isOpen);
+  }
 
   setActiveObjectRef(objectRef: ObjectRef | null): void {
     const session = useSessionStore.getState();

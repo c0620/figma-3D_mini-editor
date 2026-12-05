@@ -10,9 +10,10 @@ import styles from "./TextureItem.module.scss";
 
 import { TexturePreview } from "@atoms/scene/TexturePreview";
 import type { Texture } from "three";
-import type { MaterialID, TextureSlot } from "@/types/scene";
+import type { MaterialID } from "@/types/scene";
 import { useHandlers } from "@/app/ApplicationKernelContext";
 import clsx from "clsx";
+import type { TextureSlot } from "@shared/types";
 
 export function TextureItem({
   materialId,

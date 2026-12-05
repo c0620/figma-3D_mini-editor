@@ -1,10 +1,11 @@
-import { TextureSlot, type TextureMiniature } from "../types/scene";
+import { type TextureMiniature } from "../types/scene";
 import { CommandType, type HistoryEntry } from "@/types/commands";
 import { SceneToolHandler } from "./sceneToolHandler";
 import { threeAssetRegistry } from "@/store/threeAssetRegistry";
 import { TextureService } from "@/io/textureService";
 import type { Texture } from "three";
 import { SceneStorage } from "@/store/sceneStorage";
+import type { TextureSlot } from "@shared/types";
 
 export type TextureImportPayload =
   | {

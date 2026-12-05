@@ -2,11 +2,11 @@ import { Routes, Route, MemoryRouter } from "react-router";
 import StartScreen from "./ui/components/screens/start/StartScreen";
 import EditorPage from "./ui/components/screens/EditorPageScreen";
 import AssetLibraryScreen from "./ui/components/screens/AssetLibraryScreen";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useSessionStore } from "./store/sessionStore";
-import { ImportScreen } from "./ui/components/screens/ImportScreen";
+import { ImportScreen } from "./ui/components/screens/import/ImportScreen";
 import { Alert } from "./ui/components/templates/alert/Alert";
-import { ExportModal } from "./ui/components/templates/modal/export/ExportModal";
+import { routes } from "./types/pages";
 
 function App() {
   const colorTheme = useSessionStore((s) => s.colorTheme);
@@ -22,12 +22,16 @@ function App() {
       <MemoryRouter>
         <Routes>
           <Route index element={<StartScreen />} />
-          <Route path="editor" element={<EditorPage />} />
-          <Route path="library" element={<AssetLibraryScreen />} />
-          <Route path="load">
-            <Route path="local" element={<ImportScreen type="Local" />} />
-            <Route path="figma" element={<ImportScreen type="Figma" />} />
-          </Route>
+          <Route path={routes.library} element={<AssetLibraryScreen />} />
+          <Route
+            path={routes.loadLocal}
+            element={<ImportScreen type="Local" />}
+          />
+          <Route
+            path={routes.loadFigma}
+            element={<ImportScreen type="Figma" />}
+          />
+          <Route path={routes.editor} element={<EditorPage />} />
         </Routes>
       </MemoryRouter>
       <Alert />

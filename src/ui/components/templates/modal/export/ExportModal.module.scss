@@ -2,9 +2,10 @@
   display: grid;
   gap: var(--margin-l);
   grid-template-rows: max-content max-content auto;
-  //   grid-template: repeat(2, max-content) / repeat(2, 1fr);
-  grid-template-columns: repeat(5, 1fr);
-  grid-template-areas: "info info info info info" "setL setL setR setR setR" "button button button button button";
+  grid-template: repeat(2, max-content) / repeat(2, 1fr);
+  // grid-template-columns: repeat(5, 1fr);
+  // grid-template-areas: "info info info info info" "setL setL setR setR setR" "button button button button button";
+  grid-template-areas: "info info" "setL setR" "button button";
   height: 100%;
 }
 

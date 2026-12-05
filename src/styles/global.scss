@@ -18,3 +18,15 @@ body {
 svg {
   color: var(--common-color-common-white);
 }
+
+.list {
+  & > * {
+    display: list-item;
+    padding-top: var(--margin-s);
+    &::before {
+      content: "•";
+      margin-left: 10px;
+      margin-right: 10px;
+    }
+  }
+}

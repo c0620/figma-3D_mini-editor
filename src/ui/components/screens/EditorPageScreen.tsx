@@ -22,12 +22,6 @@ export default function EditorPage() {
 
   const modalType = useSessionStore((s) => s.modalType);
 
-  const modals: Record<NonNullable<ModalType>, React.ReactNode> = {
-    addObject: <AddObjectModalContent />,
-    export: <ExportModal />,
-    help: undefined,
-  };
-
   return (
     <div style={{ width: "100%", height: "100%", position: "relative" }}>
       <div className={styles.pannels}>
@@ -41,7 +35,8 @@ export default function EditorPage() {
       <div className={styles.renderer}>
         <SceneRenderer />
       </div>
-      {modalType && modals[modalType]}
+      <ExportModal hidden={modalType !== "export"} />
+      <AddObjectModalContent hidden={modalType !== "addObject"} />
     </div>
   );
 }

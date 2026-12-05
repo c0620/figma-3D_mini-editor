@@ -1,10 +1,10 @@
 import type {
   MaterialID,
   ObjectID,
-  TextureSlot,
   ThreeAsset,
   ThreeAssetMaterial,
 } from "@/types/scene";
+import type { TextureSlot } from "@shared/types";
 import type {
   BufferGeometry,
   Material,

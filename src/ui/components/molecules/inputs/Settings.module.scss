@@ -17,13 +17,13 @@
 }
 
 .toggle-reset > * {
-  background-color: var(--interactive-color-interactive-background-toggle);
+  background-color: var(--interactive-color-interactive-background-extra);
 }
 
 .toggle-frozen > *,
 .toggle-frozen > *:checked {
   background-color: var(
-    --interactive-color-interactive-background-toggle
+    --interactive-color-interactive-background-extra
   ) !important;
 }
 

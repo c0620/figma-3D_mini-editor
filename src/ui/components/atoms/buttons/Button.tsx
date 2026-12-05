@@ -4,6 +4,7 @@ import styles from "./Button.module.scss";
 import clsx from "clsx";
 import { useState } from "react";
 import type { IconComponent } from "@/ui/components/types/icon";
+import type { AppRoute } from "@/types/pages";
 
 export interface ButtonProps {
   onClick: () => void;
@@ -20,7 +21,7 @@ export function MainButton({
   frozen,
 }: {
   text: string;
-  to?: string | null;
+  to?: AppRoute | null;
   onClick?: () => void;
   frozen: boolean;
 }) {

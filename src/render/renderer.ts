@@ -11,7 +11,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { threeAssetRegistry } from "@/store/threeAssetRegistry";
-import { AppError, ErrorCode } from "@/services/alert/errors";
+import { AppError, ErrorCode } from "@/outcomes/errors";
 import type { RootState } from "@react-three/fiber";
 
 type PreviewState = {

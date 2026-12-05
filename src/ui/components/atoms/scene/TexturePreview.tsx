@@ -3,34 +3,7 @@ import type { Texture } from "three";
 
 import textureIcon from "@/assets/images/icons/descriptive/texture.svg";
 import styles from "./TexturePreview.module.scss";
-
-type DataTextureImage = {
-  data: ArrayLike<number>;
-  width: number;
-  height: number;
-};
-
-function isDrawableImageSource(
-  image: Texture["image"]
-): image is HTMLImageElement | HTMLCanvasElement | ImageBitmap {
-  return (
-    image instanceof HTMLImageElement ||
-    image instanceof HTMLCanvasElement ||
-    image instanceof ImageBitmap
-  );
-}
-
-function isDataTextureImage(
-  image: Texture["image"]
-): image is DataTextureImage {
-  if (typeof image !== "object" || image === null) return false;
-  const candidate = image as Partial<DataTextureImage>;
-  return (
-    candidate.data != null &&
-    typeof candidate.width === "number" &&
-    typeof candidate.height === "number"
-  );
-}
+import { isDataTextureImage, isDrawableImageSource } from "@/utils/textures";
 
 function drawToCanvas(
   canvas: HTMLCanvasElement,

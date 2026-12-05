@@ -7,7 +7,7 @@ import type {
   PendingQuestion,
   StackedNotification,
 } from "@/services/alert/types";
-import type { QuestionCode } from "@/services/alert/errors";
+import type { QuestionCode } from "@/outcomes/errors";
 
 type colorTheme = "Light" | "Dark";
 type windowSize = "Small" | "Large";
@@ -29,6 +29,7 @@ export interface UiState {
   isParamsClosed: boolean;
   cameraCustomAngle: Pick<SceneCamera, "azimuth" | "polar" | "target"> | null;
   modalType: ModalType;
+  isFastOpen: boolean;
 }
 
 interface UiActions {
@@ -49,6 +50,7 @@ interface UiActions {
     value: Pick<SceneCamera, "azimuth" | "polar" | "target">
   ): void;
   setModalType(type: ModalType): void;
+  setFastOpen(isFast: boolean): void;
 }
 
 export const useSessionStore = create<UiState & UiActions>((set) => ({
@@ -66,6 +68,7 @@ export const useSessionStore = create<UiState & UiActions>((set) => ({
   isParamsClosed: false,
   cameraCustomAngle: null,
   modalType: null,
+  isFastOpen: true,
 
   setColorTheme: (theme) => set({ colorTheme: theme }),
   setWindowSize: (size) => set({ windowSize: size }),
@@ -97,4 +100,8 @@ export const useSessionStore = create<UiState & UiActions>((set) => ({
       },
     }),
   setModalType: (type) => set({ modalType: type }),
+  setFastOpen: (isFast) =>
+    set({
+      isFastOpen: isFast,
+    }),
 }));

@@ -1,9 +1,9 @@
 import { CommandType, type HistoryEntry } from "@/types/commands";
-import { TextureSlot } from "../types/scene";
 import { SceneToolHandler } from "./sceneToolHandler";
 import { threeAssetRegistry } from "@/store/threeAssetRegistry";
 import { TextureService } from "@/io/textureService";
 import { SceneStorage } from "@/store/sceneStorage";
+import type { TextureSlot } from "@shared/types";
 
 export type TextureExportPayload = {
   materialId: string;

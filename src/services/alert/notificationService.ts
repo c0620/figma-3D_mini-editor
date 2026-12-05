@@ -1,23 +1,23 @@
 import { randomUUID } from "../../lib/randomId";
 
 import { useSessionStore } from "../../store/sessionStore";
-import { AppError } from "./errors";
-import { Success } from "./success";
+import { AppError } from "../../outcomes/errors";
+import { Success } from "../../outcomes/success";
 import type { Notification, StackedNotification } from "./types";
-import { Warning } from "./warnings";
+import { Warning } from "../../outcomes/warnings";
 
 export class NotificationService {
   removeByContext(contextID: string) {
     const notifications = useSessionStore.getState().notifications;
     const actualNotifications = notifications.filter(
-      (n) => n.contextId != contextID,
+      (n) => n.contextId != contextID
     );
     useSessionStore.setState({ notifications: actualNotifications });
   }
 
   toStackedNotification(
     input: Notification | Success | Warning | AppError,
-    contextId: string,
+    contextId: string
   ): StackedNotification {
     let notification: StackedNotification = {
       id: randomUUID(),

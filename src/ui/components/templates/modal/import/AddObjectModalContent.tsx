@@ -14,7 +14,7 @@ export function AssetPreview({ assetId }: { assetId: string }) {
   return <Torus />;
 }
 
-export function AddObjectModalContent() {
+export function AddObjectModalContent({ hidden }: { hidden: boolean }) {
   const modalAction = useSessionStore((s) => s.setModalType);
   const addObject = useSceneAddition();
 
@@ -25,6 +25,8 @@ export function AddObjectModalContent() {
     input: File;
   } | null>(null);
   const [hoverID, setHoverID] = useState<string | null>(null);
+
+  if (hidden) return;
 
   const mockCards: CardAsset[] = [];
   for (let i = 0; i < 50; i++) {

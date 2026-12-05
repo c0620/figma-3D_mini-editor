@@ -1,6 +1,6 @@
 import type { FigmaHandler } from "@/figma/figmaHandler";
 import type { SceneStorage } from "@/store/sceneStorage";
-import { TextureSlot } from "@/types/scene";
+
 import {
   ImageUtils,
   NoColorSpace,
@@ -9,17 +9,14 @@ import {
   TextureLoader,
 } from "three";
 import type { SceneNamingService } from "./sceneNamingService";
+import type { ThreeAssetRegistry } from "@/store/threeAssetRegistry";
+import { TextureSlot, type PluginTexture } from "@shared/types";
 
 type DataTextureImage = {
   data: ArrayLike<number>;
   width: number;
   height: number;
 };
-
-type TexturesToDownload = {
-  name: string;
-  url: string;
-}[];
 
 function isDrawableImageSource(
   image: Texture["image"]
@@ -45,9 +42,8 @@ function isDataTextureImage(
 
 function drawTextureToCanvas(
   canvas: HTMLCanvasElement,
-  texture: Texture
+  image: Texture["image"]
 ): boolean {
-  const image = texture.image;
   const ctx = canvas.getContext("2d");
   if (!ctx || image == null) return false;
 
@@ -101,30 +97,43 @@ export class TextureService {
     }
   }
 
-  exportTexturesToFile() {
+  async collectTextures() {
     const textures = this.scene.getTextures();
-    const urls: TexturesToDownload = [];
+    const urls: PluginTexture[] = [];
+
     if (!textures) return;
 
-    textures.forEach((textureObj) =>
-      Object.entries(textureObj).forEach(() => {
-        const name = textureObj.matName;
-        Object.entries(textureObj.textures).forEach(([k, v]) => {
-          if (v)
+    for (const textureObj of textures) {
+      for (const [name, texture] of Object.entries(textureObj.textures)) {
+        const canvas = document.createElement("canvas");
+
+        if (drawTextureToCanvas(canvas, texture)) {
+          let blob = await new Promise<Blob | null>((resolve) =>
+            canvas.toBlob(resolve)
+          );
+
+          if (blob) {
             urls.push({
-              name: `${name}_${k}`,
-              url: ImageUtils.getDataURL(v as any),
+              name: `${textureObj.matName}_${name}`,
+              bytes: new Uint8Array(await blob.arrayBuffer()),
+              size: {
+                width: canvas.width,
+                height: canvas.height,
+              },
+              materialName: textureObj.matName,
+              materialSlot: name as TextureSlot,
             });
-        });
-      })
-    );
+          }
+        }
+      }
+    }
 
     return urls;
   }
 
   exportTextureToFile(texture: Texture, filename: string): void {
     const canvas = document.createElement("canvas");
-    if (!drawTextureToCanvas(canvas, texture)) return;
+    if (!drawTextureToCanvas(canvas, texture.image)) return;
 
     canvas.toBlob((blob) => {
       if (!blob) return;

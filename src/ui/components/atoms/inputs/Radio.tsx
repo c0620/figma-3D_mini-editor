@@ -7,6 +7,7 @@ export type RadioProps = {
   text: string;
   isActive: boolean;
   onClick: () => void;
+  darker?: boolean;
 };
 
 export function Radio({
@@ -15,11 +16,13 @@ export function Radio({
   onClick,
   isActive,
   isLong = true,
+  darker = false,
 }: RadioProps & { isLong?: boolean }) {
   return (
     <div
       className={clsx("t3", styles.option, {
         [styles.optionActive]: isActive,
+        [styles.darker]: darker,
         accent: isActive,
       })}
       onClick={onClick}

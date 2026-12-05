@@ -1,3 +1,4 @@
+import type { LinkedRenderNode, PluginRenderNode } from "@shared/types";
 import type { RenderOptions } from "./render";
 import type { SceneCamera } from "./scene";
 
@@ -5,6 +6,7 @@ export enum ImportTypes {
   device = "deviceI",
   figma = "figmaI",
   library = "libraryI",
+  fastImport = "figmaFI",
 }
 
 export enum ExportTypes {
@@ -12,7 +14,7 @@ export enum ExportTypes {
   figma = "figmaE",
 }
 
-export type DeviceImportFormat = "OBJ" | "FBX" | "GLB";
+export type DeviceImportFormat = "OBJ" | "FBX" | "GLB" | "GLTF";
 export type DeviceExportFormat = "PNG" | "OBJ" | "GLTF";
 
 export type FigmaLinkedImportFormat = "FigmaLinked";
@@ -26,8 +28,8 @@ export interface FileOptions {
 
 export interface FigmaOptions {
   linkedRender: boolean;
-  updateFrames: boolean;
-  framesToUpdate: string[];
+  overwriteRenders: boolean;
+  framesToUpdate: PluginRenderNode[];
 }
 
 export type ExportOptions = {
@@ -38,7 +40,7 @@ export type ExportOptions = {
 
 export type DeviceExportResults = {
   png: Blob | undefined;
-  gltf: Blob | undefined;
+  glb: Blob | undefined;
   zip: Blob | undefined;
 };
 
@@ -52,12 +54,12 @@ export type ImportSceneRequest =
   | {
       source: ImportTypes.device;
       type: DeviceImportFormat;
-      input: ArrayBuffer | File | string;
+      input: File;
       intent: UploadAction;
     }
   | {
       source: ImportTypes.figma;
-      frameId: string;
+      frame: LinkedRenderNode;
       intent: UploadAction;
     }
   | {

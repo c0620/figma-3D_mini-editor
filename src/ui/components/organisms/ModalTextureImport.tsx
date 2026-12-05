@@ -1,5 +1,5 @@
 import { useHandlers } from "@/app/ApplicationKernelContext";
-import type { MaterialID, TextureSlot } from "@/types/scene";
+import type { MaterialID } from "@/types/scene";
 import { Children, useState } from "react";
 
 export function ModalMini({

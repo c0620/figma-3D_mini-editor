@@ -11,7 +11,7 @@ export function BaseModal({
   children,
 }: {
   size: "default" | "mini";
-  title: string;
+  title?: string;
   buttonTitle?: string;
   buttonAction?: () => void;
   children: React.ReactNode;

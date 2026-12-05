@@ -19,6 +19,7 @@ import info from "@images/icons/descriptive/info.svg?react";
 import render from "@images/icons/descriptive/render.svg?react";
 import { useNavigate } from "react-router";
 import { useSessionStore } from "@/store/sessionStore";
+import { routes } from "@/types/pages";
 
 function AppSettings() {
   return (
@@ -46,11 +47,14 @@ function AppSettings() {
 
 function ProjectSettings() {
   const navigate = useNavigate();
+
   const openExport = useSessionStore((s) => s.setModalType);
+  const projectName = useSessionStore((s) => s.projectName);
+
   return (
     <div className={styles.toolsRow}>
       <div className={styles.tool}>
-        <SquareButton onClick={() => navigate("/")} img={leave} />
+        <SquareButton onClick={() => navigate(routes.home)} img={leave} />
       </div>
       <div className={styles.tool}>
         <SquareStateButton
@@ -66,6 +70,7 @@ function ProjectSettings() {
       <div className={clsx(styles.tool, styles.toolAccent)}>
         <SquareButton onClick={() => openExport("export")} img={render} />
       </div>
+      <h3>{projectName}</h3>
     </div>
   );
 }

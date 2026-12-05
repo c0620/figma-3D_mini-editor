@@ -1,12 +1,10 @@
-import { useNotifications, useTransfer } from "@/app/ApplicationKernelContext";
+import { useTransfer } from "@/app/ApplicationKernelContext";
 import { BaseModal } from "../BaseModal";
 import {
   createContext,
   useContext,
   useEffect,
-  useEffectEvent,
-  useId,
-  useRef,
+  useMemo,
   useState,
   type Dispatch,
   type ReactNode,
@@ -14,15 +12,12 @@ import {
 } from "react";
 import { useSessionStore } from "@/store/sessionStore";
 import {
-  type DeviceExportFormat,
   type ExportOptions,
-  type DeviceExportResults,
   type FigmaOptions,
   type FileOptions,
-  type FigmaExportResults,
   ExportTypes,
 } from "@/types/io";
-import { MainButton, MidiButton } from "@atoms/buttons/Button";
+import { MidiButton } from "@atoms/buttons/Button";
 import { TextBlock } from "@atoms/outputs/TextBlock";
 import { ToggleSettings } from "@molecules/inputs/ToggleSettings";
 import styles from "./ExportModal.module.scss";
@@ -32,17 +27,20 @@ import { produce } from "immer";
 import clsx from "clsx";
 import { useSceneStore } from "@/store/sceneStore";
 import { Loader } from "@/ui/components/atoms/indicators/Loader";
-import { AppError, ErrorCode } from "@/services/alert/errors";
-import { randomUUID } from "@/lib/randomId";
 
 import infoIcon from "@images/icons/descriptive/info.svg?react";
 import type { InputPairValues } from "@/ui/components/atoms/inputs/TextInputs";
 import type { SceneCamera } from "@/types/scene";
+import { ExportFigma } from "./ExportFigma";
+import { ExportDevice } from "./ExportDevice";
 
 type ModalType = "figma" | "device";
 type ModalState = "settings" | "loading" | "success" | "finish";
 type ModalData = { type: ModalType; state: ModalState };
-type Frames = { frameID: string; name: string }[];
+
+export const ExportModalContext = createContext<
+  [ModalData, Dispatch<SetStateAction<ModalData>>] | null
+>(null);
 
 function toRatio(
   [width, height]: InputPairValues,
@@ -55,157 +53,11 @@ function toRatio(
   return [width ?? other, height ?? other];
 }
 
-function FileLoader({
-  action,
-  filename,
-  text,
-  frozen,
-}: {
-  action: () => Promise<DeviceExportResults | undefined>;
-  filename: string;
-  text: string;
-  frozen: boolean;
-}) {
-  type ExportResultURLs = Partial<Record<keyof DeviceExportResults, string>>;
-
-  const [links, setLinks] = useState<ExportResultURLs | null>(null);
-  const [modalData, setModalData] = useContext(ExportModalContext)!;
-
-  const notifications = useNotifications();
-  const id = useRef(randomUUID());
-
-  const onCleanup = useEffectEvent(() => {
-    if (links) {
-      Object.values(links).forEach((link) => link && URL.revokeObjectURL(link));
-    }
-  });
-
-  async function loadFile() {
-    try {
-      const resultBlobs = await action();
-      const newLinks: ExportResultURLs = {
-        png: "",
-        gltf: "",
-        zip: "",
-      };
-
-      (
-        Object.entries(resultBlobs!) as [
-          keyof DeviceExportResults,
-          Blob | null,
-        ][]
-      ).forEach(([k, v]) => {
-        if (!v) return;
-        const a = document.createElement("a");
-        const url = URL.createObjectURL(v);
-        a.download = `${filename}.${k}`;
-        a.href = url;
-        a.click();
-        newLinks[k] = url;
-      });
-
-      setLinks(newLinks);
-      setModalData((prev) => ({ ...prev, state: "success" }));
-    } catch (error) {
-      if (error instanceof AppError) {
-        notifications.push(error, id.current);
-      } else {
-        notifications.push(
-          new AppError(
-            ErrorCode.UnknownError,
-            "Unknown error while exporting files"
-          ),
-          id.current
-        );
-        console.error(error);
-      }
-      setModalData((prev) => ({ ...prev, state: "finish" }));
-    }
-  }
-
-  useEffect(() => {
-    return () => {
-      onCleanup();
-    };
-  }, []);
-  return (
-    <>
-      <MainButton
-        text={text}
-        onClick={() => {
-          if (!frozen) {
-            setModalData((prev) => ({ ...prev, state: "loading" }));
-            loadFile();
-          }
-        }}
-        frozen={frozen}
-      />
-    </>
-  );
-}
-
-function FigmaLoader({
-  action,
-  text,
-  frozen,
-}: {
-  action: () => Promise<FigmaExportResults | undefined>;
-  text: string;
-  frozen: boolean;
-}) {
-  const [modalData, setModalData] = useContext(ExportModalContext)!;
-  const notifications = useNotifications();
-
-  const id = useRef(randomUUID());
-
-  async function loadFrame() {
-    try {
-      const result = await action();
-      if (result?.success)
-        setModalData((prev) => ({ ...prev, state: "success" }));
-      else
-        throw new AppError(
-          ErrorCode.UnknownFigmaExportError,
-          "Unknown error while exporting files"
-        );
-    } catch (error) {
-      if (error instanceof AppError) {
-        notifications.push(error, id.current);
-      } else {
-        notifications.push(
-          new AppError(
-            ErrorCode.UnknownError,
-            "Unknown error while exporting files"
-          ),
-          id.current
-        );
-        console.error(error);
-      }
-    } finally {
-      setModalData((prev) => ({ ...prev, state: "finish" }));
-    }
-  }
-
-  return (
-    <>
-      <MainButton
-        text={text}
-        onClick={() => {
-          if (!frozen) {
-            setModalData((prev) => ({ ...prev, state: "loading" }));
-            loadFrame();
-          }
-        }}
-        frozen={frozen}
-      />
-    </>
-  );
-}
-
-function ImageSettings({
+export function ImageSettings({
   renderOptions,
   aspect,
   updateOption,
+  children,
 }: {
   renderOptions: RenderOptions;
   aspect: SceneCamera["aspect"];
@@ -213,63 +65,67 @@ function ImageSettings({
     k: K,
     v: ExportOptions[K]
   ) => void;
+  children?: ReactNode;
 }) {
   return (
     <>
       <h3 className="h2">Изображение</h3>
-      <ToggleSettings
-        title="Экспортировать рендер"
-        value={renderOptions.render!}
-        frozen={false}
-        onChange={() =>
-          updateOption("renderOptions", {
-            ...renderOptions,
-            render: !renderOptions.render,
-          })
-        }
-      />
-      <div
-        className={clsx(styles.gridInner, {
-          [styles.gridInnerFrozen]: !renderOptions.render,
-        })}
-      >
-        <NumberFieldPairSettings
-          title="Разрешение"
-          label="Соотношение сторон рендера"
-          field={{
-            label1: "w",
-            label2: "h",
-            value1: renderOptions.width + "",
-            value2: renderOptions.height + "",
-            onApply: (...values: InputPairValues) => {
-              const [newWidth, newHeight] = toRatio(values, aspect);
-              updateOption("renderOptions", {
-                ...renderOptions,
-                width: newWidth,
-                height: newHeight,
-              });
-            },
-            isActive: false,
-          }}
-        />
+      <div className={styles.gridInner}>
         <ToggleSettings
-          title="Прозрачность"
-          label="Сохранить прозрачный фон изображения вместо белого"
-          value={renderOptions.transparentBackground}
-          frozen={!renderOptions.render}
+          title="Экспортировать рендер"
+          value={renderOptions.render!}
+          frozen={false}
           onChange={() =>
             updateOption("renderOptions", {
               ...renderOptions,
-              transparentBackground: !renderOptions.transparentBackground,
+              render: !renderOptions.render,
             })
           }
         />
+        <div
+          className={clsx(styles.gridInner, {
+            [styles.gridInnerFrozen]: !renderOptions.render,
+          })}
+        >
+          <NumberFieldPairSettings
+            title="Разрешение"
+            label="Соотношение сторон рендера"
+            field={{
+              label1: "w",
+              label2: "h",
+              value1: renderOptions.width + "",
+              value2: renderOptions.height + "",
+              onApply: (...values: InputPairValues) => {
+                const [newWidth, newHeight] = toRatio(values, aspect);
+                updateOption("renderOptions", {
+                  ...renderOptions,
+                  width: newWidth,
+                  height: newHeight,
+                });
+              },
+              isActive: false,
+            }}
+          />
+          <ToggleSettings
+            title="Прозрачность"
+            label="Сохранить прозрачный фон изображения вместо белого"
+            value={renderOptions.transparentBackground}
+            frozen={!renderOptions.render}
+            onChange={() =>
+              updateOption("renderOptions", {
+                ...renderOptions,
+                transparentBackground: !renderOptions.transparentBackground,
+              })
+            }
+          />
+          {children}
+        </div>
       </div>
     </>
   );
 }
 
-function ExportModalLayout({
+export function ExportModalLayout({
   show,
   info,
   left,
@@ -298,213 +154,6 @@ function ExportModalLayout({
   );
 }
 
-function ExportDevice({
-  options,
-  updateOption,
-  action,
-  aspect,
-  showContent,
-}: {
-  options: ExportOptions;
-  updateOption: <K extends keyof ExportOptions>(
-    k: K,
-    v: ExportOptions[K]
-  ) => void;
-  action: () => Promise<DeviceExportResults | undefined>;
-  aspect: SceneCamera["aspect"];
-  showContent: boolean;
-}) {
-  const info = (
-    <p>
-      Сохраняйте настроенную сцену на устройство в виде изображения в формате
-      .PNG и/или файла сцены формата .GLTF (включает геометрию и материалы)
-    </p>
-  );
-
-  const left = (
-    <ImageSettings
-      renderOptions={options.renderOptions}
-      aspect={aspect}
-      updateOption={updateOption}
-    />
-  );
-
-  const right = (
-    <>
-      <h3 className="h2">Сцена</h3>
-      <ToggleSettings
-        title="Экспортировать файл сцены"
-        value={options.fileOptions.file!}
-        onChange={() =>
-          updateOption("fileOptions", {
-            ...options.fileOptions,
-            file: !options.fileOptions.file,
-          })
-        }
-        frozen={false}
-      />
-      <div
-        className={clsx(styles.gridInner, {
-          [styles.gridInnerFrozen]: !options.fileOptions.file,
-        })}
-      >
-        <ToggleSettings
-          title="Только видимые"
-          label="Сохранить только видимые в сцене объекты"
-          value={options.fileOptions.onlyVisible}
-          frozen={!options.fileOptions.file}
-          onChange={() =>
-            updateOption("fileOptions", {
-              ...options.fileOptions,
-              onlyVisible: !options.fileOptions.onlyVisible,
-            })
-          }
-        />
-      </div>
-      <ToggleSettings
-        title="Текстуры архивом"
-        label="Дополнительно сохранить текстуры как zip-архив"
-        value={options.fileOptions.appendTextures}
-        frozen={false}
-        onChange={() =>
-          updateOption("fileOptions", {
-            ...options.fileOptions,
-            appendTextures: !options.fileOptions.appendTextures,
-          })
-        }
-      />
-    </>
-  );
-
-  const button = (
-    <FileLoader
-      action={() => action()}
-      filename="scene"
-      text="Экспортировать"
-      frozen={
-        !(
-          options.renderOptions.render ||
-          options.fileOptions.file ||
-          options.fileOptions.appendTextures
-        )
-      }
-    />
-  );
-
-  return (
-    <ExportModalLayout
-      show={showContent}
-      info={info}
-      left={left}
-      right={right}
-      button={button}
-    />
-  );
-}
-
-function ExportFigma({
-  options,
-  updateOption,
-  action,
-  aspect,
-  showContent,
-  framesToReplace,
-}: {
-  options: ExportOptions;
-  updateOption: <K extends keyof ExportOptions>(
-    k: K,
-    v: ExportOptions[K]
-  ) => void;
-  action: () => Promise<FigmaExportResults | undefined>;
-  aspect: SceneCamera["aspect"];
-  showContent: boolean;
-  framesToReplace: Frames;
-}) {
-  const info = (
-    <p>
-      Продолжайте работу с ранее загруженной в Figma 3D-сценой без повторной
-      настройки материалов и камеры. Вы можете импортировать сцену с любого
-      аккаунта и устройства. Для работы с данной функцией: Экспортируйте сцену в
-      Figma как связанный рендер Не удаляйте файлы текстур, экспортированные
-      вместе с рендером
-    </p>
-  );
-
-  const left = (
-    <ImageSettings
-      renderOptions={options.renderOptions}
-      aspect={aspect}
-      updateOption={updateOption}
-    />
-  );
-
-  const right = (
-    <>
-      <h3 className="h2">Дополнительные возможности с Figma</h3>
-      <ToggleSettings
-        title="Связанный рендер"
-        label="Сохранить сцену для возможности быстрого редактирования (для сцены до 5Мб)"
-        value={options.figmaOptions.linkedRender}
-        frozen={false}
-        onChange={() =>
-          updateOption("figmaOptions", {
-            ...options.figmaOptions,
-            linkedRender: !options.figmaOptions.linkedRender,
-          })
-        }
-      />
-      <div
-        className={clsx(styles.gridInner, {
-          [styles.gridInnerFrozen]: !options.figmaOptions.linkedRender,
-        })}
-      >
-        <ToggleSettings
-          title="Обновить фреймы с этой сценой"
-          value={options.figmaOptions.updateFrames}
-          frozen={false}
-          onChange={() =>
-            updateOption("figmaOptions", {
-              ...options.figmaOptions,
-              updateFrames: !options.figmaOptions.updateFrames,
-            })
-          }
-        />
-        <div>
-          {framesToReplace.map((frame) => (
-            <p>
-              {frame.name} {frame.frameID}
-            </p>
-          ))}
-        </div>
-      </div>
-    </>
-  );
-
-  const button = (
-    <FigmaLoader
-      action={action}
-      text="Экспорт в Figma"
-      frozen={
-        !(options.renderOptions.render || options.figmaOptions.linkedRender)
-      }
-    />
-  );
-
-  return (
-    <ExportModalLayout
-      show={showContent}
-      info={info}
-      left={left}
-      right={right}
-      button={button}
-    />
-  );
-}
-
-const ExportModalContext = createContext<
-  [ModalData, Dispatch<SetStateAction<ModalData>>] | null
->(null);
-
 function ModalStateWrapper({ children }: { children: React.ReactNode }) {
   const [modalData, setModalData] = useContext(ExportModalContext)!;
   return (
@@ -530,7 +179,7 @@ function ModalStateWrapper({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function ExportModal() {
+export function ExportModal({ hidden }: { hidden: boolean }) {
   const type = useSessionStore((s) => s.modalType);
   const setType = useSessionStore((s) => s.setModalType);
   const transfer = useTransfer();
@@ -543,6 +192,10 @@ export function ExportModal() {
     type: "device",
   });
 
+  const getPreviousRenders = useMemo(transfer.getPreviousRenderNodes, [
+    modalData.state,
+  ]);
+
   useEffect(() => {
     if (modalData.state == "finish") {
       setType(null);
@@ -550,10 +203,8 @@ export function ExportModal() {
     }
   }, [type, modalData.state]);
 
-  if (!cameras) return;
-
-  const activeCamera = cameras[activeCameraID];
-  const aspect = activeCamera.aspect;
+  const activeCamera = cameras ? cameras[activeCameraID] : null;
+  const aspect = activeCamera ? activeCamera.aspect : [0, 0];
 
   const initialRenderSize: InputPairValues =
     aspect[0] > aspect[1] ? [undefined, 1000] : [1000, undefined];
@@ -574,7 +225,7 @@ export function ExportModal() {
 
     const figmaOptions: FigmaOptions = {
       linkedRender: false,
-      updateFrames: false,
+      overwriteRenders: false,
       framesToUpdate: [],
     };
 
@@ -584,6 +235,8 @@ export function ExportModal() {
       figmaOptions,
     };
   });
+
+  if (!activeCamera || hidden) return;
 
   const updateOption = <K extends keyof ExportOptions>(
     k: K,
@@ -595,8 +248,6 @@ export function ExportModal() {
       })
     );
   };
-
-  const tempFrames: Frames = [{ name: "test", frameID: "1323" }];
 
   return (
     <>
@@ -629,7 +280,7 @@ export function ExportModal() {
                 }
                 aspect={activeCamera.aspect}
                 showContent={modalData.state == "settings"}
-                framesToReplace={tempFrames}
+                rendersToReplace={Array.from(getPreviousRenders.values())}
               />
             )}
             {modalData.state == "loading" && (

@@ -1,5 +1,5 @@
 import { randomUUID } from "@/lib/randomId";
-import { QuestionCode } from "./errors";
+import { QuestionCode } from "../../outcomes/errors";
 import type { DecisionByCode } from "./types";
 
 type DecisionParamsByCode = {

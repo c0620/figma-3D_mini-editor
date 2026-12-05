@@ -20,6 +20,8 @@ import {
   Scene as ThreeScene,
   Bone,
   Skeleton,
+  Texture,
+  SRGBColorSpace,
 } from "three";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -41,22 +43,18 @@ import {
   AddCameraWarning,
   AddLightsWarning,
   SkeletonNotSupportedWarning,
-  UnknownNodeWarning,
-  type Warning,
-} from "@/services/alert/warnings";
+} from "@/outcomes/warnings";
 import type { OperationContext } from "@/services/alert/operationContext";
-import { AppError, ErrorCode, QuestionCode } from "@/services/alert/errors";
-import { randomUUID } from "@/lib/randomId";
-import type {
-  DeviceExportFormat,
-  DeviceImportFormat,
-  UploadAction,
-} from "@/types/io";
+import { AppError, ErrorCode, QuestionCode } from "@/outcomes/errors";
+import type { DeviceImportFormat, UploadAction } from "@/types/io";
 import { OBJExporter } from "three/examples/jsm/exporters/OBJExporter.js";
-import { useThree } from "@react-three/fiber";
+
 import { GLTFExporter } from "three/examples/jsm/exporters/GLTFExporter.js";
 import type { SceneStorage } from "@/store/sceneStorage";
 import { DecisionRequiredError } from "@/services/alert/decisions";
+import { WebIO } from "@gltf-transform/core";
+import { dedup, prune } from "@gltf-transform/functions";
+import { TextureSlot, type PluginTexture } from "@shared/types";
 
 type SceneProperties = {
   hasLight: boolean;
@@ -476,15 +474,16 @@ export class SceneEncoder {
     return result;
   }
 
-  async exportGLTF(
+  async exportGLB(
     onlyVisible = true
   ): Promise<ArrayBuffer | { [key: string]: unknown }> {
     const exporter = new GLTFExporter();
     const get = this.scene.getThree();
     const scene = get().scene;
     try {
-      return await exporter.parseAsync(scene, { onlyVisible });
-    } catch {
+      return await exporter.parseAsync(scene, { onlyVisible, binary: true });
+    } catch (error) {
+      console.error(error);
       throw new AppError(
         ErrorCode.UnsupportedExportFormat,
         "GLTF export failed"
@@ -492,7 +491,101 @@ export class SceneEncoder {
     }
   }
 
-  async import(
+  async exportGLBLite(onlyVisible = true): Promise<Uint8Array> {
+    const exporter = new GLTFExporter();
+    const get = this.scene.getThree();
+    const scene = get().scene;
+
+    try {
+      const gltf = await exporter.parseAsync(scene, {
+        onlyVisible,
+        binary: true,
+      });
+      if (!(gltf instanceof ArrayBuffer))
+        throw new AppError(
+          ErrorCode.UnknownFigmaExportError,
+          "GLTFExporter вернул JSON"
+        );
+
+      const io = new WebIO({ credentials: "include" });
+      const document = await io.readBinary(new Uint8Array(gltf));
+
+      await document.transform(
+        dedup(),
+        (document) => {
+          for (const texture of document.getRoot().listTextures()) {
+            texture.dispose();
+          }
+        },
+        prune({ keepExtras: true, keepAttributes: true })
+      );
+
+      return await io.writeBinary(document);
+    } catch (error) {
+      console.error(error);
+      throw new AppError(
+        ErrorCode.UnknownFigmaExportError,
+        "GLTF export failed"
+      );
+    }
+  }
+
+  async importFigma(
+    raw: ArrayBuffer,
+    textures: Record<PluginTexture["materialName"], PluginTexture[]>,
+    context: OperationContext
+  ): Promise<Parsed> {
+    const loader = new GLTFLoader();
+    const gltf = await loader.parseAsync(raw, "");
+
+    const { scene, registry } = await threeObjectToDomainScene(
+      gltf,
+      "LoadScene",
+      context.ask,
+      context.log
+    );
+
+    await Promise.all(
+      Object.values(registry.materials).map(async (materialObj) => {
+        const material = materialObj.material;
+        const materialTextures = textures[material.name];
+
+        if (materialTextures)
+          await Promise.all(
+            materialTextures.map(async (t) => {
+              const buffer = new ArrayBuffer(t.bytes.byteLength);
+              new Uint8Array(buffer).set(t.bytes);
+
+              const blob = new Blob([buffer]);
+
+              const bitmap = await createImageBitmap(blob, {
+                imageOrientation: "none",
+                premultiplyAlpha: "none",
+              });
+
+              const texture = new Texture(bitmap);
+
+              if (
+                t.materialSlot === TextureSlot.BaseColor ||
+                t.materialSlot === TextureSlot.Emissive
+              )
+                texture.colorSpace = SRGBColorSpace;
+
+              texture.needsUpdate = true;
+
+              material[t.materialSlot] = texture;
+              material.needsUpdate = true;
+              scene.materials[material.uuid].textures[t.materialSlot] =
+                texture.image;
+            })
+          );
+      })
+    );
+
+    return { scene, registry };
+  }
+
+  async importFile(
     type: DeviceImportFormat,
     raw: ArrayBuffer | string,
     action: UploadAction,
@@ -526,13 +619,11 @@ export class SceneEncoder {
             context.log
           );
         }
-        case "GLB": {
-          const buffer =
-            raw instanceof ArrayBuffer
-              ? raw
-              : Uint8Array.from(raw, (c) => c.charCodeAt(0)).buffer;
+        case "GLB":
+        case "GLTF": {
           const loader = new GLTFLoader();
-          const gltf = await loader.parseAsync(buffer, "");
+          const gltf = await loader.parseAsync(raw, "");
+
           return threeObjectToDomainScene(
             gltf,
             action,
@@ -547,6 +638,7 @@ export class SceneEncoder {
           );
       }
     } catch (error) {
+      console.error(error);
       throw new AppError(ErrorCode.ParsingError, "parsing failed");
     }
   }

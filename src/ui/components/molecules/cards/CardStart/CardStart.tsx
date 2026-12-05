@@ -7,6 +7,7 @@ import styles from "./CardStart.module.scss";
 import { ButtonLink } from "@atoms/buttons/ButtonLink";
 import arrow from "@images/icons/descriptive/arrowR.svg?react";
 import clsx from "clsx";
+import type { AppRoute } from "@/types/pages";
 
 export function CardStart({
   title,
@@ -17,7 +18,7 @@ export function CardStart({
   title: string;
   text: string;
   image: string;
-  to: string;
+  to: AppRoute;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const cursorRef = useRef<HTMLDivElement>(null);
@@ -29,7 +30,7 @@ export function CardStart({
     const button = buttonRef.current;
     if (!cursor || !container || !button) return;
 
-    const removeCursor = (e: MouseEvent) => {
+    const removeCursor = () => {
       cursor.classList.add(styles.hide);
     };
 

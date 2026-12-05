@@ -1,4 +1,4 @@
-import { ErrorCode, QuestionCode } from "@/services/alert/errors";
+import { ErrorCode, QuestionCode } from "@/outcomes/errors";
 import type {
   DecisionByCode,
   PendingQuestion,
@@ -11,8 +11,8 @@ import {
   OptionButton,
   SmallButton,
 } from "@/ui/components/atoms/buttons/Button";
-import { WarningCode } from "@/services/alert/warnings";
-import { SuccessCode } from "@/services/alert/success";
+import { WarningCode } from "@/outcomes/warnings";
+import { SuccessCode } from "@/outcomes/success";
 
 type UserHeaders = Record<QuestionCode, string> &
   Record<ErrorCode, string> &
@@ -28,6 +28,7 @@ export const messageHeaders: UserHeaders = {
   [ErrorCode.UnsupportedExportFormat]: "Формат экспорта не поддерживается",
   [ErrorCode.UnsupportedImportFormat]: "Формат импорта не поддерживается",
   [ErrorCode.UnknownFigmaExportError]: "Неизвестная ошибка экспорта в Figma",
+  [ErrorCode.ExcessLinkedRenderSize]: "Связанный рендер больше 100кб",
   [QuestionCode.UnknownTypeOfLight]: "Неизвестный тип света",
   [QuestionCode.UnknownQuestion]: "Неизвестное решение",
   [WarningCode.PluginCamera]: "Автоматически добавлена камера",

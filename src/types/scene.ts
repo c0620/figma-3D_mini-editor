@@ -1,3 +1,4 @@
+import type { TextureSlot } from "@shared/types";
 import type {
   BufferGeometry,
   Color,
@@ -9,14 +10,6 @@ export type ObjectID = string;
 export type EnvironmentID = string;
 export type MaterialID = string;
 export type TextureMiniature = Texture["image"] | null;
-
-export enum TextureSlot {
-  BaseColor = "map",
-  Normal = "normalMap",
-  Roughness = "roughnessMap",
-  Metalness = "metalnessMap",
-  Emissive = "emissiveMap",
-}
 
 export enum CameraType {
   Perspective = "PerspectiveCamera",
