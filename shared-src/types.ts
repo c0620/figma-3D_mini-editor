@@ -32,10 +32,6 @@ export enum PluginNodeType {
 
 export enum FigmaAPITypes {
   findPluginNodes = "findPluginNodes",
-  createFrame = "createFrame",
-  setPluginData = "setPluginData",
-  getPluginData = "getPluginData",
-  insertImage = "insertImage",
   closePlugin = "closePlugin",
   placeImage = "placeImage",
   addTextures = "addTextures",
@@ -56,12 +52,9 @@ export enum LinkedRenderDataKeys {
   textureSectionID = "textureSectionID",
 }
 
-export enum TextureDataKeys {
-  sceneID = "sceneID",
-  materialName = "materialName",
-  materialSlot = "materialSlot",
-  type = "type",
-}
+export type TextureDataKeys = Omit<PluginTexture, "size" | "bytes"> & {
+  sceneID: string;
+};
 
 export enum TextureSectionDataKeys {
   sceneID = "sceneID",
@@ -92,8 +85,9 @@ export type LinkedRenderNode = BasePluginNode<
 export type TextureNode = BasePluginNode<
   {
     type: PluginNodeType.texture;
-  } & PluginTexture
->;
+  } & TextureDataKeys
+> &
+  Pick<PluginTexture, "size" | "bytes">;
 
 export type TextureSectionNode = BasePluginNode<
   {
@@ -123,32 +117,6 @@ export type UIParams = {
     type: FigmaAPITypes.findPluginNode;
     nodeID: SceneNode["id"];
     sceneID: string;
-  };
-
-  [FigmaAPITypes.createFrame]: {
-    type: FigmaAPITypes.createFrame;
-    name: string;
-    width: number;
-    height: number;
-  };
-
-  [FigmaAPITypes.setPluginData]: {
-    type: FigmaAPITypes.setPluginData;
-    nodeID: SceneNode["id"];
-    key: PlainRenderDataKeys | LinkedRenderDataKeys | TextureDataKeys;
-    value: string;
-  };
-
-  [FigmaAPITypes.getPluginData]: {
-    type: FigmaAPITypes.getPluginData;
-    nodeID: SceneNode["id"];
-    keys: string[];
-  };
-
-  [FigmaAPITypes.insertImage]: {
-    type: FigmaAPITypes.insertImage;
-    frameID: FrameNode["id"];
-    bytes: Uint8Array;
   };
 
   [FigmaAPITypes.addTextures]: Omit<TextureSectionNode, "nodeID"> & {
@@ -182,17 +150,6 @@ export type FigmaAPIParams = {
     node: PluginNode | null;
     nodeChildren?: TextureNode[];
   };
-  [FigmaAPITypes.createFrame]: {
-    frameID: FrameNode["id"];
-  };
-  [FigmaAPITypes.setPluginData]: {
-    nodeID: SceneNode["id"];
-  };
-  [FigmaAPITypes.getPluginData]: {
-    nodeID: SceneNode["id"];
-    data: object; //toDo:narrow type
-  };
-  [FigmaAPITypes.insertImage]: { frameID: FrameNode["id"] };
 
   [FigmaAPITypes.addTextures]: {
     sectionID: TextureSectionNode["nodeID"];

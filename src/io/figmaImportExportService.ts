@@ -88,7 +88,10 @@ export class FigmaImportExportService {
       await this.figma.command({ type: FigmaAPITypes.findFastOpenLinked })
     ).node;
 
-    if (!node) return;
+    if (!node) {
+      this.scene.setFastOpen(false);
+      return;
+    }
 
     this.scene.setFastOpen(true);
     return node;
@@ -145,8 +148,15 @@ export class FigmaImportExportService {
       textures.forEach((texture) => {
         const material = texture.nodeData.materialName;
         if (deduplicated[material] === undefined) {
-          deduplicated[material] = [texture.nodeData];
-        } else deduplicated[material].push(texture.nodeData);
+          deduplicated[material] = [
+            { ...texture.nodeData, bytes: texture.bytes, size: texture.size },
+          ];
+        } else
+          deduplicated[material].push({
+            ...texture.nodeData,
+            bytes: texture.bytes,
+            size: texture.size,
+          });
       });
     }
 

@@ -8,11 +8,9 @@ import {
   LinkedRenderDataKeys,
   type UIRequests,
   PluginNodeType,
-  type BasePluginNode,
   type LinkedRenderNode,
   type PlainRenderNode,
   type TextureNode,
-  TextureDataKeys,
   TextureSectionDataKeys,
   type TextureSectionNode,
   PluginCommand,
@@ -103,19 +101,24 @@ async function getPluginNode(
 
       const nodeData = {
         name: node.name,
-        bytes: imageBytes,
-        size: {
-          width: imageSize.width,
-          height: imageSize.height,
-        },
         materialName: node.getPluginData("materialName"),
         materialSlot: node.getPluginData("materialSlot") as TextureSlot,
+        sceneID: node.getPluginData("sceneID"),
       } satisfies Omit<TextureNode["nodeData"], "type">;
 
       const parsedNode = {
         name: node.name,
         nodeID: node.id,
-        nodeData: { ...nodeData, type: PluginNodeType.texture },
+        nodeData: {
+          ...nodeData,
+          type: PluginNodeType.texture,
+          sceneID: node.getPluginData("sceneID"),
+        },
+        bytes: imageBytes,
+        size: {
+          width: imageSize.width,
+          height: imageSize.height,
+        },
       } satisfies TextureNode;
 
       return parsedNode;
@@ -237,12 +240,13 @@ async function processUIRequest(
           textureFrame.name = texture.name;
           textureFrame.resize(texture.size.width, texture.size.height);
 
-          const textureData: Record<TextureDataKeys, string> = {
-            [TextureDataKeys.sceneID]: message.sceneID,
-            [TextureDataKeys.materialName]: texture.materialName,
-            [TextureDataKeys.materialSlot]: texture.materialSlot,
-            [TextureDataKeys.type]: PluginNodeType.texture,
-          };
+          const textureData = {
+            ["sceneID"]: message.sceneID,
+            ["materialName"]: texture.materialName,
+            ["materialSlot"]: texture.materialSlot,
+            ["type"]: PluginNodeType.texture,
+            ["name"]: texture.name,
+          } satisfies TextureNode["nodeData"];
           Object.entries(textureData).map(([k, v]) =>
             textureFrame.setPluginData(k, v)
           );
@@ -282,13 +286,6 @@ async function processUIRequest(
       case FigmaAPITypes.closePlugin: {
         figma.closePlugin();
         return { id: message.id, type: message.type };
-      }
-
-      case FigmaAPITypes.createFrame: {
-        const frame = figma.createFrame();
-        frame.resize(message.width, message.height);
-        frame.name = message.name;
-        return { id: message.id, type: message.type, frameID: frame.id };
       }
 
       case FigmaAPITypes.findPluginNodes: {
@@ -352,56 +349,6 @@ async function processUIRequest(
         return { id: message.id, type: message.type, node };
       }
 
-      case FigmaAPITypes.setPluginData: {
-        await figma.currentPage.loadAsync();
-
-        const node = figma.currentPage
-          .findAllWithCriteria({ pluginData: {} })
-          .find((node) => node.id === message.nodeID);
-        if (!node)
-          return createErrorAnswer(message, FigmaErrorCode.nodeIsNotFound);
-
-        node.setPluginData(message.key, message.value);
-        return { id: message.id, type: message.type, nodeID: node.id };
-      }
-
-      case FigmaAPITypes.getPluginData: {
-        await figma.currentPage.loadAsync();
-
-        const node = figma.currentPage.findOne(
-          (node) => node.id == message.nodeID
-        );
-
-        if (!node)
-          return createErrorAnswer(message, FigmaErrorCode.nodeIsNotFound);
-
-        const data: Record<string, string> = {};
-        message.keys.forEach((k) => {
-          data[k] = node.getPluginData(k);
-        });
-        return { id: message.id, type: message.type, data, nodeID: node.id };
-      }
-
-      case FigmaAPITypes.insertImage: {
-        const image = figma.createImage(message.bytes);
-
-        await figma.currentPage.loadAsync();
-
-        const node = figma.currentPage.findOne(
-          (node) => node.id == message.frameID
-        );
-
-        if (!node || node.type !== "FRAME")
-          return createErrorAnswer(
-            message,
-            FigmaErrorCode.pluginNodeHasWrongType
-          );
-
-        node.fills = [
-          { type: "IMAGE", imageHash: image.hash, scaleMode: "FILL" },
-        ];
-        return { id: message.id, type: message.type, frameID: node.id };
-      }
       case FigmaAPITypes.deleteNode: {
         await figma.currentPage.loadAsync();
 
