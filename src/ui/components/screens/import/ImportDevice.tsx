@@ -1,6 +1,5 @@
 import { FileInput } from "@atoms/inputs/FileInputs";
-import { MainButton, SquareButton } from "@atoms/buttons/Button";
-import { useTransfer } from "@/app/ApplicationKernelContext";
+import { MainButton } from "@atoms/buttons/Button";
 import { NavTitle } from "@atoms/buttons/Navigation";
 import styles from "./ImportScreen.module.scss";
 import { TextBlock } from "@atoms/outputs/TextBlock";
@@ -9,7 +8,6 @@ import InfoIcon from "@images/icons/descriptive/info.svg?react";
 import { ImportTypes } from "@/types/io";
 import type { SceneTransferFacade } from "@/io/sceneTransferFacade";
 import { routes } from "@/types/pages";
-import { useNavigate } from "react-router";
 
 export function ImportDevice({
   action,

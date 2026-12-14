@@ -1,8 +1,4 @@
-import { Torus } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
-import { useEffect, useLayoutEffect, useRef } from "react";
-import { NavLink } from "react-router";
-import type { Mesh } from "three";
+import { useEffect, useRef } from "react";
 import styles from "./CardStart.module.scss";
 import { ButtonLink } from "@atoms/buttons/ButtonLink";
 import arrow from "@images/icons/descriptive/arrowR.svg?react";

@@ -201,7 +201,7 @@ export function ExportModal({ hidden }: { hidden: boolean }) {
       setType(null);
       setModalData({ state: "settings", type: "device" });
     }
-  }, [type, modalData.state]);
+  }, [type, setType, modalData.state]);
 
   const activeCamera = cameras ? cameras[activeCameraID] : null;
   const aspect = activeCamera ? activeCamera.aspect : [0, 0];

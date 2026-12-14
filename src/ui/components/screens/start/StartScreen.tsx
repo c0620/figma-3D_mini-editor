@@ -6,7 +6,7 @@ import styles from "./StartScreen.module.scss";
 import { CardStart } from "@molecules/cards/CardStart/CardStart";
 import { TopTools } from "../../templates/tools/TopTools";
 import { useTransfer } from "@/app/ApplicationKernelContext";
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { useNavigate } from "react-router";
 import { routes } from "@/types/pages";
 import { useSessionStore } from "@/store/sessionStore";

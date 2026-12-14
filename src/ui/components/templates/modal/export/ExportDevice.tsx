@@ -1,9 +1,5 @@
 import { useNotifications } from "@/app/ApplicationKernelContext";
-import type {
-  DeviceExportResults,
-  ExportOptions,
-  FigmaExportResults,
-} from "@/types/io";
+import type { DeviceExportResults, ExportOptions } from "@/types/io";
 import { useContext, useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   ExportModalContext,
@@ -96,7 +92,7 @@ function FileLoader({
     return () => {
       onCleanup();
     };
-  }, []);
+  }, [onCleanup]);
   return (
     <>
       <MainButton

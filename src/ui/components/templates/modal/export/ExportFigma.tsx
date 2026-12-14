@@ -1,6 +1,5 @@
 import type { ExportOptions, FigmaExportResults } from "@/types/io";
-import styles from "./ExportModal.module.scss";
-import clsx from "clsx";
+import styles from "./ExportFigma.module.scss";
 import type { SceneCamera } from "@/types/scene";
 import { PluginNodeType, type PluginRenderNode } from "@shared/types";
 import {
@@ -13,7 +12,7 @@ import { useContext, useRef } from "react";
 import { useNotifications } from "@/app/ApplicationKernelContext";
 import { randomUUID } from "@/lib/randomId";
 import { AppError, ErrorCode } from "@/outcomes/errors";
-import { ChoiceButton, MainButton, OptionButton } from "@atoms/buttons/Button";
+import { MainButton } from "@atoms/buttons/Button";
 import LinkedIcon from "@images/icons/descriptive/linkedRender.svg?react";
 import { Radio } from "@atoms/inputs/Radio";
 import { ScrollPanel } from "@atoms/outputs/ScrollPanel";
@@ -148,12 +147,13 @@ export function ExportFigma({
         </div>
       )}
       <ScrollPanel isOpen fill disableScroll={false}>
-        <div style={{ display: "flex", gap: "10px" }}>
+        <div className={styles.radioRow}>
           {rendersToReplace.map((render) => {
             const selected =
               options.figmaOptions.framesToUpdate.includes(render);
             return (
               <Radio
+                key={render.nodeID}
                 text={render.name}
                 icon={
                   render.nodeData.type == PluginNodeType.linkedRender

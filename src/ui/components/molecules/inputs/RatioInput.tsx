@@ -6,7 +6,7 @@ import {
   type InputPairValues,
 } from "@atoms/inputs/TextInputs";
 import styles from "./Common.module.scss";
-import { useState, type SetStateAction } from "react";
+import { useState } from "react";
 
 function gcd(a: number, b: number): number {
   a = Math.abs(Math.round(a));
