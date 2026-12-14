@@ -66,16 +66,27 @@ export class FigmaAPIEmulator {
   ): Promise<FigmaAPIAnswers[FigmaAPITypes] | FigmaAPIErrors[FigmaAPITypes]> {
     switch (message.type) {
       case FigmaAPITypes.findPluginNodes: {
-        const nodes = Array.from(this.nodes.values()).filter((node) => {
-          const isType = message.nodeTypes
-            ? message.nodeTypes[node.nodeData.type]
-            : true;
+        const isLinked = (
+          node: EmulatePluginNodes[PluginNodeType]
+        ): node is EmulatePluginNodes[PluginNodeType.linkedRender] => {
+          return node.nodeData.type === PluginNodeType.linkedRender;
+        };
 
-          const isScene = message.sceneID
-            ? node.nodeData.sceneID == message.sceneID
-            : true;
-          return isType && isScene;
-        });
+        const nodes = Array.from(this.nodes.values())
+          .filter((node) => {
+            const isType = message.nodeTypes
+              ? message.nodeTypes[node.nodeData.type]
+              : true;
+
+            const isScene = message.sceneID
+              ? node.nodeData.sceneID == message.sceneID
+              : true;
+            return isType && isScene;
+          })
+          .map((node) => ({
+            ...node,
+            preview: message.getPreview && isLinked(node) ? node.bytes : null,
+          }));
         return { id: message.id, type: message.type, nodes: nodes };
       }
 
@@ -114,6 +125,7 @@ export class FigmaAPIEmulator {
               nodeData: message.nodeData,
               bytes: message.imageBytes,
               size: message.size,
+              preview: message.imageBytes,
             } satisfies EmulatePluginNodes[PluginNodeType.linkedRender];
             break;
           case PluginNodeType.texture:

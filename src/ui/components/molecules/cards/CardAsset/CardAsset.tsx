@@ -1,6 +1,6 @@
 import { NavLink } from "react-router";
 import { ActionButton } from "@atoms/buttons/Button";
-import styles from "./CardAsset.module.scss";
+import styles from "./../cardsBase.module.scss";
 import { Tag } from "@atoms/outputs/Tag";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { Torus } from "@react-three/drei";
@@ -39,7 +39,7 @@ export function CardAsset({
   const slotRef = useRef(null);
   return (
     <div
-      className={styles.cardAsset}
+      className={styles.cardChoice}
       onMouseEnter={() => toggleActiveID(card.id)}
       onMouseLeave={() => toggleActiveID(null)}
     >

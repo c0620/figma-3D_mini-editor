@@ -29,8 +29,16 @@ async function allFulfilled<T>(promises: Iterable<Promise<T>>): Promise<T[]> {
   return settled.filter((r) => r.status === "fulfilled").map((r) => r.value);
 }
 
+async function getPreview(node: SceneNode) {
+  return node.exportAsync({
+    format: "PNG",
+    constraint: { type: "WIDTH", value: 480 },
+  });
+}
+
 async function getPluginNode(
-  node: SceneNode
+  node: SceneNode,
+  isPreview?: boolean
 ): Promise<
   PlainRenderNode | LinkedRenderNode | TextureNode | TextureSectionNode
 > {
@@ -65,6 +73,7 @@ async function getPluginNode(
         name: node.name,
         nodeID: node.id,
         nodeData: { ...nodeData, type: PluginNodeType.linkedRender },
+        preview: isPreview ? await getPreview(node) : null,
       } satisfies LinkedRenderNode;
 
       return parsedNode;
@@ -308,7 +317,7 @@ async function processUIRequest(
               pluginData: {},
             })
             .filter((node) => checkNode(node))
-            .map((node) => getPluginNode(node))
+            .map((node) => getPluginNode(node, message.getPreview))
         );
 
         return { id: message.id, type: message.type, nodes };

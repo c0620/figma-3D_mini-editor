@@ -80,7 +80,7 @@ export type LinkedRenderNode = BasePluginNode<
   {
     type: PluginNodeType.linkedRender;
   } & { [K in LinkedRenderDataKeys]: string }
->;
+> & { preview: Uint8Array | null };
 
 export type TextureNode = BasePluginNode<
   {
@@ -111,7 +111,7 @@ export type UIParams = {
   [FigmaAPITypes.findPluginNodes]: {
     type: FigmaAPITypes.findPluginNodes;
     sceneID?: string;
-  } & { nodeTypes?: Record<PluginNodeType, boolean> };
+  } & { nodeTypes?: Record<PluginNodeType, boolean>; getPreview?: boolean };
 
   [FigmaAPITypes.findPluginNode]: {
     type: FigmaAPITypes.findPluginNode;

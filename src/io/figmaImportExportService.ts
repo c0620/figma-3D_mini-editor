@@ -216,6 +216,7 @@ export class FigmaImportExportService {
           texture: false,
           textureSection: false,
         },
+        getPreview: true,
       })
     ).nodes as LinkedRenderNode[];
   }
@@ -325,6 +326,7 @@ export class FigmaImportExportService {
       },
       imageBytes: await blobPNG.bytes(),
       name: `${projectName} render`,
+      preview: null,
     };
 
     const render = await this.figma.command({

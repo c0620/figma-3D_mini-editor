@@ -14,3 +14,15 @@
   height: 100%;
   gap: var(--margin-l);
 }
+
+.stack-scrollable {
+  @extend .stack;
+  height: auto;
+}
+
+.cards-container {
+  display: grid;
+  grid-template: var(--asset-card-height) / repeat(4, 1fr);
+  gap: var(--margin-l);
+  margin-bottom: var(--margin-xl);
+}
